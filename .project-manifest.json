@@ -1,0 +1,113 @@
+{
+  "project_shape": "fullstack",
+  "modules": [
+    {
+      "id": "transport",
+      "name": "HTTP 输入与路由",
+      "paths": [
+        "http_decode.go",
+        "http_run.go",
+        "routes.go"
+      ]
+    },
+    {
+      "id": "presentation",
+      "name": "结果视图与产物",
+      "paths": [
+        "result.go",
+        "artifact.go",
+        "web/app.js"
+      ]
+    },
+    {
+      "id": "domain-1",
+      "name": "滤波设计",
+      "paths": [
+        "lowpass.go",
+        "window.go",
+        "complement.go"
+      ]
+    },
+    {
+      "id": "domain-2",
+      "name": "相干重建",
+      "paths": [
+        "convolution.go",
+        "delay.go",
+        "frequency_response.go"
+      ]
+    },
+    {
+      "id": "domain-3",
+      "name": "PCM 文件处理",
+      "paths": [
+        "audio_wav_decode.go",
+        "pcm_encode.go",
+        "crossover_run.go"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "flow-1",
+      "name": "滤波设计",
+      "entry": "POST /api/run / go executable -check",
+      "steps": [
+        "读取并校验输入",
+        "滤波设计",
+        "生成可观察校样"
+      ],
+      "module_ids": [
+        "transport",
+        "domain-1",
+        "presentation"
+      ],
+      "success": "直流增益为一且高频通过",
+      "failure": "偶数抽头不支持",
+      "verification": "./build/workbench -check"
+    },
+    {
+      "id": "flow-2",
+      "name": "相干重建",
+      "entry": "POST /api/run / go executable -check",
+      "steps": [
+        "读取并校验输入",
+        "相干重建",
+        "生成可观察校样"
+      ],
+      "module_ids": [
+        "transport",
+        "domain-2",
+        "presentation"
+      ],
+      "success": "尾部完整、每频点合成响应为一",
+      "failure": "尾部截断或相位失配造成残差",
+      "verification": "./build/workbench -check"
+    },
+    {
+      "id": "flow-3",
+      "name": "PCM 文件处理",
+      "entry": "POST /api/run / go executable -check",
+      "steps": [
+        "读取并校验输入",
+        "PCM 文件处理",
+        "生成可观察校样"
+      ],
+      "module_ids": [
+        "transport",
+        "domain-3",
+        "presentation"
+      ],
+      "success": "PCM16 WAV 往返一致并可下载",
+      "failure": "错误采样或量化破坏音频",
+      "verification": "./build/workbench -check"
+    }
+  ],
+  "complexity": {
+    "mechanisms": [
+      "滤波设计",
+      "相干重建",
+      "PCM 文件处理"
+    ]
+  }
+}
